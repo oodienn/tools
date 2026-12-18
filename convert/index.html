@@ -3,208 +3,147 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Word to PDF Converter</title>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <title>Word to PDF Converter — Studio Tools</title>
+    <!-- JSZip wajib untuk docx-preview -->
+    <script src="https://unpkg.com/jszip@3.10.1/dist/jszip.min.js"></script>
+    <script src="https://unpkg.com/docx-preview@0.3.3/dist/docx-preview.min.js"></script>
     <style>
+        :root {
+            --bg-dark: #090d16;
+            --surface: rgba(30, 41, 59, 0.72);
+            --surface-border: rgba(148, 163, 184, 0.16);
+            --primary: #3b82f6;
+            --primary-hover: #2563eb;
+            --accent: #8b5cf6;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
         body {
-            font-family: system-ui, -apple-system, sans-serif;
-            background: #0f172a;
-            color: #f8fafc;
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            background: var(--bg-dark);
+            background-image:
+                radial-gradient(at 15% 15%, rgba(59, 130, 246, 0.18) 0px, transparent 50%),
+                radial-gradient(at 85% 20%, rgba(139, 92, 246, 0.16) 0px, transparent 50%);
+            color: var(--text-main);
+            margin: 0;
+            min-height: 100vh;
             display: flex;
             flex-direction: column;
+        }
+
+        /* ================= NAVBAR ================= */
+        .navbar {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: rgba(9, 13, 22, 0.75);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border-bottom: 1px solid var(--surface-border);
+        }
+
+        .nav-container {
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 0.9rem 1.5rem;
+            display: flex;
+            justify-content: space-between;
             align-items: center;
-            min-height: 100vh;
-            margin: 0;
-            padding: 2rem 1rem;
         }
-        .card {
-            background: #1e293b;
-            padding: 2rem;
-            border-radius: 12px;
-            width: 100%;
-            max-width: 480px;
-            box-shadow: 0 10px 25px rgba(0,0,0,0.4);
-            text-align: center;
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            text-decoration: none;
+            color: var(--text-main);
+            font-weight: 700;
+            font-size: 1.15rem;
+            letter-spacing: -0.02em;
         }
-        h1 { margin-top: 0; font-size: 1.5rem; }
-        p.subtitle { color: #94a3b8; font-size: 0.9rem; margin-bottom: 1.5rem; }
-        .drop-zone {
-            border: 2px dashed #475569;
-            border-radius: 10px;
-            padding: 2rem 1rem;
-            cursor: pointer;
-            transition: border-color 0.2s, background 0.2s;
-            background: #0f172a;
-        }
-        .drop-zone:hover, .drop-zone.dragover {
-            border-color: #3b82f6;
-            background: #172554;
-        }
-        input[type="file"] { display: none; }
-        #fileName {
-            margin-top: 0.8rem;
-            font-size: 0.9rem;
-            color: #38bdf8;
-            word-break: break-all;
-        }
-        button {
-            width: 100%;
-            padding: 0.85rem;
-            margin-top: 1.5rem;
-            border: none;
+
+        .brand-icon {
+            width: 32px;
+            height: 32px;
             border-radius: 8px;
-            background: #3b82f6;
-            color: white;
-            font-weight: bold;
+            background: linear-gradient(135deg, var(--primary), var(--accent));
+            display: grid;
+            place-items: center;
             font-size: 1rem;
+        }
+
+        .nav-links {
+            display: flex;
+            align-items: center;
+            gap: 1.5rem;
+            list-style: none;
+            margin: 0;
+            padding: 0;
+        }
+
+        .nav-links a, .dropdown-toggle {
+            color: var(--text-muted);
+            text-decoration: none;
+            font-size: 0.95rem;
+            font-weight: 500;
+            background: none;
+            border: none;
             cursor: pointer;
-            transition: background 0.2s;
+            padding: 0.4rem 0.2rem;
+            display: flex;
+            align-items: center;
+            gap: 0.35rem;
+            transition: color 0.2s;
+            font-family: inherit;
         }
-        button:hover { background: #2563eb; }
-        button:disabled { background: #475569; cursor: not-allowed; }
-        #status {
-            margin-top: 1rem;
-            font-size: 0.9rem;
-            color: #94a3b8;
-            min-height: 1.2rem;
+
+        .nav-links a:hover, .nav-links a.active, .dropdown-toggle:hover {
+            color: var(--text-main);
         }
-        /* Area Preview yang terlihat di layar */
-        #previewBox {
-            display: none;
-            margin-top: 2rem;
-            width: 100%;
-            max-width: 794px;
-            background: #ffffff;
-            color: #000000;
-            padding: 40px;
-            box-sizing: border-box;
+
+        /* Dropdown Menu */
+        .dropdown {
+            position: relative;
+        }
+
+        .dropdown-menu {
+            position: absolute;
+            top: calc(100% + 10px);
+            right: 0;
+            min-width: 210px;
+            background: #1e293b;
+            border: 1px solid var(--surface-border);
+            border-radius: 12px;
+            padding: 0.5rem;
+            box-shadow: 0 18px 36px rgba(0, 0, 0, 0.45);
+            opacity: 0;
+            visibility: hidden;
+            transform: translateY(-6px);
+            transition: all 0.2s ease;
+        }
+
+        .dropdown:hover .dropdown-menu,
+        .dropdown.open .dropdown-menu {
+            opacity: 1;
+            visibility: visible;
+            transform: translateY(0);
+        }
+
+        .dropdown-menu a {
+            display: flex;
+            align-items: center;
+            gap: 0.65rem;
+            padding: 0.65rem 0.85rem;
             border-radius: 8px;
-            box-shadow: 0 10px 25px rgba(0,0,0,0.4);
-            text-align: left;
-            font-family: Arial, sans-serif;
-            line-height: 1.5;
+            color: #e2e8f0;
+            font-size: 0.9rem;
+            transition: background 0.15s, color 0.15s;
         }
-        #previewBox table {
-            border-collapse: collapse;
-            width: 100%;
-            margin: 12px 0;
-        }
-        #previewBox td, #previewBox th {
-            border: 1px solid #333;
-            padding: 6px 8px;
-        }
-        #previewBox img {
-            max-width: 100%;
-            height: auto;
-        }
-    </style>
-</head>
-<body>
 
-<div class="card">
-    <h1>📄 Word to PDF</h1>
-    <p class="subtitle">Konversi file .docx ke .pdf langsung di browser (100% privat & gratis).</p>
-
-    <div class="drop-zone" id="dropZone">
-        <div>Klik untuk pilih file <b>.docx</b><br>atau tarik file ke sini</div>
-        <input type="file" id="fileInput" accept=".docx">
-        <div id="fileName"></div>
-    </div>
-
-    <button id="convertBtn" disabled>Konversi ke PDF</button>
-    <div id="status"></div>
-</div>
-
-<!-- Preview dokumen akan tampil di sini -->
-<div id="previewBox"></div>
-
-<script>
-    const dropZone = document.getElementById("dropZone");
-    const fileInput = document.getElementById("fileInput");
-    const fileNameDisplay = document.getElementById("fileName");
-    const convertBtn = document.getElementById("convertBtn");
-    const statusText = document.getElementById("status");
-    const previewBox = document.getElementById("previewBox");
-
-    let selectedFile = null;
-
-    dropZone.addEventListener("click", () => fileInput.click());
-
-    dropZone.addEventListener("dragover", (e) => {
-        e.preventDefault();
-        dropZone.classList.add("dragover");
-    });
-    dropZone.addEventListener("dragleave", () => dropZone.classList.remove("dragover"));
-    dropZone.addEventListener("drop", (e) => {
-        e.preventDefault();
-        dropZone.classList.remove("dragover");
-        if (e.dataTransfer.files.length) handleFile(e.dataTransfer.files[0]);
-    });
-
-    fileInput.addEventListener("change", () => {
-        if (fileInput.files.length) handleFile(fileInput.files[0]);
-    });
-
-    async function handleFile(file) {
-        if (!file.name.toLowerCase().endsWith(".docx")) {
-            statusText.textContent = "Harap pilih file berformat .docx!";
-            convertBtn.disabled = true;
-            previewBox.style.display = "none";
-            return;
-        }
-        selectedFile = file;
-        fileNameDisplay.textContent = `File terpilih: ${file.name}`;
-        statusText.textContent = "Memuat preview dokumen...";
-        convertBtn.disabled = true;
-
-        try {
-            const arrayBuffer = await file.arrayBuffer();
-            const result = await mammoth.convertToHtml({ arrayBuffer: arrayBuffer });
-
-            if (!result.value || result.value.trim() === "") {
-                statusText.textContent = "Peringatan: Isi dokumen tidak terbaca (mungkin berupa textbox/shape atau gambar).";
-                previewBox.style.display = "none";
-                return;
-            }
-
-            previewBox.innerHTML = result.value;
-            previewBox.style.display = "block";
-            statusText.textContent = "Preview siap! Klik 'Konversi ke PDF' untuk mengunduh.";
-            convertBtn.disabled = false;
-        } catch (err) {
-            statusText.textContent = "Gagal membaca file: " + err.message;
-        }
-    }
-
-    convertBtn.addEventListener("click", async () => {
-        if (!selectedFile) return;
-
-        convertBtn.disabled = true;
-        statusText.textContent = "Membuat file PDF...";
-
-        try {
-            const outputFileName = selectedFile.name.replace(/\.docx$/i, ".pdf");
-
-            // Render langsung dari #previewBox yang terlihat di layar
-            const opt = {
-                margin:       10,
-                filename:     outputFileName,
-                image:        { type: 'jpeg', quality: 0.98 },
-                html2canvas:  { scale: 2, useCORS: true },
-                jsPDF:        { unit: 'mm', format: 'a4', orientation: 'portrait' }
-            };
-
-            await html2pdf().set(opt).from(previewBox).save();
-
-            statusText.textContent = `Selesai! ${outputFileName} telah diunduh.`;
-        } catch (err) {
-            statusText.textContent = "Gagal mengonversi: " + err.message;
-        } finally {
-            convertBtn.disabled = false;
-        }
-    });
-</script>
-
-</body>
-</html>
+        .dropdown-menu a:hover {
+            background: rgba(59, 130, 246, 0.15);
