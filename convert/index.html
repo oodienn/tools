@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Word to PDF Converter — Studio Tools</title>
+    <title>Word to PDF Converter — oodienn Tools</title>
     <!-- JSZip wajib untuk docx-preview -->
     <script src="https://unpkg.com/jszip@3.10.1/dist/jszip.min.js"></script>
     <script src="https://unpkg.com/docx-preview@0.3.3/dist/docx-preview.min.js"></script>
@@ -147,3 +147,382 @@
 
         .dropdown-menu a:hover {
             background: rgba(59, 130, 246, 0.15);
+            color: #60a5fa;
+        }
+
+        .dropdown-arrow {
+            width: 14px;
+            height: 14px;
+            transition: transform 0.2s;
+        }
+
+        .dropdown:hover .dropdown-arrow,
+        .dropdown.open .dropdown-arrow {
+            transform: rotate(180deg);
+        }
+
+        /* ================= MAIN CONTENT ================= */
+        main {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 3rem 1.25rem 4rem;
+        }
+
+        .hero-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            padding: 0.35rem 0.85rem;
+            border-radius: 999px;
+            background: rgba(59, 130, 246, 0.12);
+            border: 1px solid rgba(59, 130, 246, 0.3);
+            color: #93c5fd;
+            font-size: 0.8rem;
+            font-weight: 500;
+            margin-bottom: 1rem;
+        }
+
+        .hero-title {
+            font-size: clamp(1.9rem, 4vw, 2.6rem);
+            font-weight: 800;
+            text-align: center;
+            margin: 0 0 0.75rem;
+            letter-spacing: -0.03em;
+            background: linear-gradient(135deg, #ffffff 30%, #93c5fd 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .hero-subtitle {
+            color: var(--text-muted);
+            text-align: center;
+            max-width: 520px;
+            font-size: 1rem;
+            line-height: 1.6;
+            margin: 0 0 2.25rem;
+        }
+
+        .card {
+            background: var(--surface);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--surface-border);
+            padding: 2rem;
+            border-radius: 18px;
+            width: 100%;
+            max-width: 520px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+            text-align: center;
+        }
+
+        .drop-zone {
+            border: 2px dashed rgba(148, 163, 184, 0.35);
+            border-radius: 14px;
+            padding: 2.5rem 1.25rem;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            background: rgba(15, 23, 42, 0.55);
+        }
+
+        .drop-zone:hover, .drop-zone.dragover {
+            border-color: var(--primary);
+            background: rgba(30, 58, 138, 0.25);
+            transform: translateY(-2px);
+        }
+
+        .upload-icon {
+            width: 44px;
+            height: 44px;
+            margin: 0 auto 0.85rem;
+            color: #60a5fa;
+        }
+
+        .drop-text {
+            font-size: 0.95rem;
+            color: #e2e8f0;
+            line-height: 1.5;
+        }
+
+        .drop-text span {
+            color: var(--text-muted);
+            font-size: 0.85rem;
+        }
+
+        input[type="file"] { display: none; }
+
+        #fileName {
+            margin-top: 1rem;
+            font-size: 0.88rem;
+            color: #38bdf8;
+            font-weight: 500;
+            word-break: break-all;
+        }
+
+        .btn-primary {
+            width: 100%;
+            padding: 0.9rem 1.25rem;
+            margin-top: 1.5rem;
+            border: none;
+            border-radius: 10px;
+            background: linear-gradient(135deg, var(--primary), #6366f1);
+            color: white;
+            font-weight: 600;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 8px 20px rgba(59, 130, 246, 0.3);
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            transform: translateY(-1px);
+            box-shadow: 0 12px 24px rgba(59, 130, 246, 0.45);
+        }
+
+        .btn-primary:disabled {
+            background: #334155;
+            color: #94a3b8;
+            box-shadow: none;
+            cursor: not-allowed;
+        }
+
+        #status {
+            margin-top: 1rem;
+            font-size: 0.9rem;
+            color: #cbd5e1;
+            min-height: 1.25rem;
+        }
+
+        .hint {
+            margin-top: 1.15rem;
+            padding: 0.8rem 1rem;
+            background: rgba(15, 23, 42, 0.5);
+            border: 1px solid var(--surface-border);
+            border-radius: 10px;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            line-height: 1.5;
+            text-align: left;
+        }
+
+        /* ================= PREVIEW DOKUMEN ================= */
+        #previewWrapper {
+            display: none;
+            margin-top: 2.5rem;
+            width: 100%;
+            max-width: 920px;
+            overflow-x: auto;
+            border-radius: 14px;
+            border: 1px solid var(--surface-border);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+        }
+
+        #previewContainer {
+            background: #cbd5e1;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        /* ================= PRINT / SAVE AS PDF ================= */
+        @media print {
+            body {
+                background: white !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                display: block !important;
+            }
+            .navbar, .hero-badge, .hero-title, .hero-subtitle, .card {
+                display: none !important;
+            }
+            main {
+                padding: 0 !important;
+                display: block !important;
+            }
+            #previewWrapper {
+                display: block !important;
+                margin: 0 !important;
+                max-width: none !important;
+                overflow: visible !important;
+                border: none !important;
+                box-shadow: none !important;
+            }
+            #previewContainer {
+                background: white !important;
+                padding: 0 !important;
+            }
+            #previewContainer .docx-wrapper {
+                background: white !important;
+                padding: 0 !important;
+            }
+            #previewContainer .docx-wrapper > section.docx {
+                box-shadow: none !important;
+                margin: 0 !important;
+                page-break-after: always;
+            }
+            #previewContainer .docx-wrapper > section.docx:last-child {
+                page-break-after: auto;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- NAVBAR -->
+    <nav class="navbar">
+        <div class="nav-container">
+            <a href="/" class="brand">
+                <div class="brand-icon">⚡</div>
+                <span>Oodienn Tools</span>
+            </a>
+
+            <ul class="nav-links">
+                <li><a href="/" class="active">Word to PDF</a></li>
+                <li class="dropdown" id="toolsDropdown">
+                    <button type="button" class="dropdown-toggle" aria-expanded="false">
+                        Tools
+                        <svg class="dropdown-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="6 9 12 15 18 9"></polyline>
+                        </svg>
+                    </button>
+                    <div class="dropdown-menu">
+                        <a href="/extract">
+                            <span>🎵</span>
+                            <span>Stem Extractor</span>
+                        </a>
+                    </div>
+                </li>
+            </ul>
+        </div>
+    </nav>
+
+    <!-- KONTEN UTAMA -->
+    <main>
+        <div class="hero-badge">100% Client-Side &bull; Aman &amp; Gratis</div>
+        <h1 class="hero-title">Word to PDF Converter</h1>
+        <p class="hero-subtitle">
+            Ubah dokumen <b>.docx</b> menjadi PDF dengan mempertahankan font, margin, tabel, dan tata letak asli langsung di browser kamu.
+        </p>
+
+        <div class="card">
+            <div class="drop-zone" id="dropZone">
+                <svg class="upload-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                    <polyline points="17 8 12 3 7 8"></polyline>
+                    <line x1="12" y1="3" x2="12" y2="15"></line>
+                </svg>
+                <div class="drop-text">
+                    <b>Klik untuk pilih file .docx</b><br>
+                    <span>atau tarik dan jatuhkan dokumen ke area ini</span>
+                </div>
+                <input type="file" id="fileInput" accept=".docx">
+                <div id="fileName"></div>
+            </div>
+
+            <button class="btn-primary" id="convertBtn" disabled>Simpan sebagai PDF</button>
+            <div id="status"></div>
+
+            <div class="hint">
+                <b>Tips hasil maksimal:</b> Saat jendela Print terbuka, pilih <b>Save as PDF</b>, aktifkan <b>Background graphics</b>, dan matikan centang <b>Headers and footers</b>.
+            </div>
+        </div>
+
+        <!-- Area Preview Dokumen Word -->
+        <div id="previewWrapper">
+            <div id="previewContainer"></div>
+        </div>
+    </main>
+
+    <script>
+        // Toggle dropdown untuk perangkat layar sentuh / klik
+        const toolsDropdown = document.getElementById("toolsDropdown");
+        const dropdownToggle = toolsDropdown.querySelector(".dropdown-toggle");
+
+        dropdownToggle.addEventListener("click", (e) => {
+            e.stopPropagation();
+            const isOpen = toolsDropdown.classList.toggle("open");
+            dropdownToggle.setAttribute("aria-expanded", isOpen);
+        });
+
+        document.addEventListener("click", () => {
+            toolsDropdown.classList.remove("open");
+            dropdownToggle.setAttribute("aria-expanded", "false");
+        });
+
+        // Logika Word to PDF (docx-preview)
+        const dropZone = document.getElementById("dropZone");
+        const fileInput = document.getElementById("fileInput");
+        const fileNameDisplay = document.getElementById("fileName");
+        const convertBtn = document.getElementById("convertBtn");
+        const statusText = document.getElementById("status");
+        const previewWrapper = document.getElementById("previewWrapper");
+        const previewContainer = document.getElementById("previewContainer");
+
+        const originalTitle = document.title;
+
+        dropZone.addEventListener("click", () => fileInput.click());
+
+        dropZone.addEventListener("dragover", (e) => {
+            e.preventDefault();
+            dropZone.classList.add("dragover");
+        });
+        dropZone.addEventListener("dragleave", () => dropZone.classList.remove("dragover"));
+        dropZone.addEventListener("drop", (e) => {
+            e.preventDefault();
+            dropZone.classList.remove("dragover");
+            if (e.dataTransfer.files.length) handleFile(e.dataTransfer.files[0]);
+        });
+
+        fileInput.addEventListener("change", () => {
+            if (fileInput.files.length) handleFile(fileInput.files[0]);
+        });
+
+        async function handleFile(file) {
+            if (!file.name.toLowerCase().endsWith(".docx")) {
+                statusText.textContent = "Harap pilih file berformat .docx!";
+                convertBtn.disabled = true;
+                previewWrapper.style.display = "none";
+                return;
+            }
+
+            fileNameDisplay.textContent = `File terpilih: ${file.name}`;
+            statusText.textContent = "Merender tampilan asli Word...";
+            convertBtn.disabled = true;
+            previewContainer.innerHTML = "";
+            document.title = file.name.replace(/\.docx$/i, "");
+
+            try {
+                const arrayBuffer = await file.arrayBuffer();
+
+                await docx.renderAsync(arrayBuffer, previewContainer, null, {
+                    className: "docx",
+                    inWrapper: true,
+                    ignoreWidth: false,
+                    ignoreHeight: false,
+                    ignoreFonts: false,
+                    breakPages: true,
+                    ignoreLastRenderedPageBreak: false,
+                    experimental: true,
+                    trimXmlDeclaration: true,
+                    useBase64URL: true
+                });
+
+                previewWrapper.style.display = "block";
+                statusText.textContent = "Preview siap! Cek hasilnya di bawah, lalu klik 'Simpan sebagai PDF'.";
+                convertBtn.disabled = false;
+            } catch (err) {
+                statusText.textContent = "Gagal merender dokumen: " + err.message;
+                previewWrapper.style.display = "none";
+                document.title = originalTitle;
+            }
+        }
+
+        convertBtn.addEventListener("click", () => {
+            window.print();
+        });
+    </script>
+
+</body>
+</html>
