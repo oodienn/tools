@@ -4,7 +4,6 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Word to PDF Converter</title>
-    <!-- Library pembaca DOCX & pembuat PDF (berjalan 100% di browser) -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
     <style>
@@ -13,11 +12,11 @@
             background: #0f172a;
             color: #f8fafc;
             display: flex;
-            justify-content: center;
+            flex-direction: column;
             align-items: center;
             min-height: 100vh;
             margin: 0;
-            padding: 1rem;
+            padding: 2rem 1rem;
         }
         .card {
             background: #1e293b;
@@ -70,6 +69,35 @@
             color: #94a3b8;
             min-height: 1.2rem;
         }
+        /* Area Preview yang terlihat di layar */
+        #previewBox {
+            display: none;
+            margin-top: 2rem;
+            width: 100%;
+            max-width: 794px;
+            background: #ffffff;
+            color: #000000;
+            padding: 40px;
+            box-sizing: border-box;
+            border-radius: 8px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.4);
+            text-align: left;
+            font-family: Arial, sans-serif;
+            line-height: 1.5;
+        }
+        #previewBox table {
+            border-collapse: collapse;
+            width: 100%;
+            margin: 12px 0;
+        }
+        #previewBox td, #previewBox th {
+            border: 1px solid #333;
+            padding: 6px 8px;
+        }
+        #previewBox img {
+            max-width: 100%;
+            height: auto;
+        }
     </style>
 </head>
 <body>
@@ -88,19 +116,21 @@
     <div id="status"></div>
 </div>
 
+<!-- Preview dokumen akan tampil di sini -->
+<div id="previewBox"></div>
+
 <script>
     const dropZone = document.getElementById("dropZone");
     const fileInput = document.getElementById("fileInput");
     const fileNameDisplay = document.getElementById("fileName");
     const convertBtn = document.getElementById("convertBtn");
     const statusText = document.getElementById("status");
+    const previewBox = document.getElementById("previewBox");
 
     let selectedFile = null;
 
-    // Klik area drop zone membuka file picker
     dropZone.addEventListener("click", () => fileInput.click());
 
-    // Drag & Drop support
     dropZone.addEventListener("dragover", (e) => {
         e.preventDefault();
         dropZone.classList.add("dragover");
@@ -116,69 +146,56 @@
         if (fileInput.files.length) handleFile(fileInput.files[0]);
     });
 
-    function handleFile(file) {
+    async function handleFile(file) {
         if (!file.name.toLowerCase().endsWith(".docx")) {
             statusText.textContent = "Harap pilih file berformat .docx!";
             convertBtn.disabled = true;
+            previewBox.style.display = "none";
             return;
         }
         selectedFile = file;
         fileNameDisplay.textContent = `File terpilih: ${file.name}`;
-        statusText.textContent = "";
-        convertBtn.disabled = false;
+        statusText.textContent = "Memuat preview dokumen...";
+        convertBtn.disabled = true;
+
+        try {
+            const arrayBuffer = await file.arrayBuffer();
+            const result = await mammoth.convertToHtml({ arrayBuffer: arrayBuffer });
+
+            if (!result.value || result.value.trim() === "") {
+                statusText.textContent = "Peringatan: Isi dokumen tidak terbaca (mungkin berupa textbox/shape atau gambar).";
+                previewBox.style.display = "none";
+                return;
+            }
+
+            previewBox.innerHTML = result.value;
+            previewBox.style.display = "block";
+            statusText.textContent = "Preview siap! Klik 'Konversi ke PDF' untuk mengunduh.";
+            convertBtn.disabled = false;
+        } catch (err) {
+            statusText.textContent = "Gagal membaca file: " + err.message;
+        }
     }
 
     convertBtn.addEventListener("click", async () => {
         if (!selectedFile) return;
 
         convertBtn.disabled = true;
-        statusText.textContent = "Membaca dokumen Word...";
+        statusText.textContent = "Membuat file PDF...";
 
         try {
-            const arrayBuffer = await selectedFile.arrayBuffer();
-
-            // 1. Ubah .docx menjadi HTML pakai Mammoth.js
-            const result = await mammoth.convertToHtml({ arrayBuffer: arrayBuffer });
-
-            // Buat container baru di memori agar bisa dirender dengan benar oleh html2canvas
-            const container = document.createElement("div");
-            container.style.width = "700px";
-            container.style.padding = "20px";
-            container.style.background = "white";
-            container.style.color = "black";
-            container.style.fontFamily = "Arial, sans-serif";
-            container.style.lineHeight = "1.5";
-            container.innerHTML = result.value;
-
-            // Rapikan tabel dan gambar agar tidak terpotong di PDF
-            container.querySelectorAll("table").forEach(table => {
-                table.style.borderCollapse = "collapse";
-                table.style.width = "100%";
-                table.style.margin = "12px 0";
-            });
-            container.querySelectorAll("td, th").forEach(cell => {
-                cell.style.border = "1px solid #333";
-                cell.style.padding = "6px 8px";
-            });
-            container.querySelectorAll("img").forEach(img => {
-                img.style.maxWidth = "100%";
-                img.style.height = "auto";
-            });
-
-            statusText.textContent = "Membuat file PDF...";
-
             const outputFileName = selectedFile.name.replace(/\.docx$/i, ".pdf");
 
-            // 2. Render langsung dari elemen container ke PDF
+            // Render langsung dari #previewBox yang terlihat di layar
             const opt = {
                 margin:       10,
                 filename:     outputFileName,
                 image:        { type: 'jpeg', quality: 0.98 },
-                html2canvas:  { scale: 2, useCORS: true, logging: false },
+                html2canvas:  { scale: 2, useCORS: true },
                 jsPDF:        { unit: 'mm', format: 'a4', orientation: 'portrait' }
             };
 
-            await html2pdf().set(opt).from(container).save();
+            await html2pdf().set(opt).from(previewBox).save();
 
             statusText.textContent = `Selesai! ${outputFileName} telah diunduh.`;
         } catch (err) {
