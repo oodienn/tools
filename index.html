@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Oodienn Tools — Web Utilities Gratis</title>
+    <style>
+        :root {
+            --bg-dark: #090d16;
+            --surface: rgba(30, 41, 59, 0.72);
+            --surface-hover: rgba(30, 41, 59, 0.92);
+            --surface-border: rgba(148, 163, 184, 0.16);
+            --primary: #3b82f6;
+            --accent: #8b5cf6;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            background: var(--bg-dark);
+            background-image:
+                radial-gradient(at 15% 15%, rgba(59, 130, 246, 0.18) 0px, transparent 50%),
+                radial-gradient(at 85% 20%, rgba(139, 92, 246, 0.16) 0px, transparent 50%);
+            color: var(--text-main);
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* ================= NAVBAR ================= */
+        .navbar {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: rgba(9, 13, 22, 0.75);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border-bottom: 1px solid var(--surface-border);
+        }
+
+        .nav-container {
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 0.9rem 1.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            text-decoration: none;
+            color: var(--text-main);
+            font-weight: 700;
+            font-size: 1.15rem;
+            letter-spacing: -0.02em;
+        }
+
+        .brand-icon {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            background: linear-gradient(135deg, var(--primary), var(--accent));
+            display: grid;
+            place-items: center;
+            font-size: 1rem;
+        }
+
+        .nav-links {
+            display: flex;
+            align-items: center;
+            gap: 1.5rem;
+            list-style: none;
+            margin: 0;
+            padding: 0;
+        }
+
+        .nav-links a, .dropdown-toggle {
+            color: var(--text-muted);
+            text-decoration: none;
+            font-size: 0.95rem;
+            font-weight: 500;
+            background: none;
+            border: none;
+            cursor: pointer;
+            padding: 0.4rem 0.2rem;
+            display: flex;
+            align-items: center;
+            gap: 0.35rem;
+            transition: color 0.2s;
+            font-family: inherit;
+        }
+
+        .nav-links a:hover, .nav-links a.active, .dropdown-toggle:hover {
+            color: var(--text-main);
+        }
+
+        .dropdown {
+            position: relative;
+        }
+
+        .dropdown-menu {
+            position: absolute;
+            top: calc(100% + 10px);
+            right: 0;
+            min-width: 210px;
+            background: #1e293b;
+            border: 1px solid var(--surface-border);
+            border-radius: 12px;
+            padding: 0.5rem;
+            box-shadow: 0 18px 36px rgba(0, 0, 0, 0.45);
+            opacity: 0;
+            visibility: hidden;
+            transform: translateY(-6px);
+            transition: all 0.2s ease;
+        }
+
+        .dropdown:hover .dropdown-menu,
+        .dropdown.open .dropdown-menu {
+            opacity: 1;
+            visibility: visible;
+            transform: translateY(0);
+        }
+
+        .dropdown-menu a {
+            display: flex;
+            align-items: center;
+            gap: 0.65rem;
+            padding: 0.65rem 0.85rem;
+            border-radius: 8px;
+            color: #e2e8f0;
+            font-size: 0.9rem;
+            transition: background 0.15s, color 0.15s;
+        }
+
+        .dropdown-menu a:hover {
+            background: rgba(59, 130, 246, 0.15);
+            color: #60a5fa;
+        }
+
+        .dropdown-arrow {
+            width: 14px;
+            height: 14px;
+            transition: transform 0.2s;
+        }
+
+        .dropdown:hover .dropdown-arrow,
+        .dropdown.open .dropdown-arrow {
+            transform: rotate(180deg);
+        }
+
+        /* ================= HERO ================= */
+        main {
+            flex: 1;
+            max-width: 1000px;
+            width: 100%;
+            margin: 0 auto;
+            padding: 4.5rem 1.5rem 5rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .hero-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            padding: 0.35rem 0.9rem;
+            border-radius: 999px;
+            background: rgba(59, 130, 246, 0.12);
+            border: 1px solid rgba(59, 130, 246, 0.3);
+            color: #93c5fd;
+            font-size: 0.82rem;
+            font-weight: 500;
+            margin-bottom: 1.25rem;
+        }
+
+        .hero-title {
+            font-size: clamp(2.2rem, 5vw, 3.4rem);
+            font-weight: 800;
+            text-align: center;
+            margin: 0 0 1rem;
+            letter-spacing: -0.03em;
+            line-height: 1.15;
+            background: linear-gradient(135deg, #ffffff 30%, #93c5fd 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .hero-subtitle {
+            color: var(--text-muted);
+            text-align: center;
+            max-width: 560px;
+            font-size: 1.05rem;
+            line-height: 1.65;
+            margin: 0 0 3rem;
+        }
+
+        /* ================= TOOLS GRID ================= */
+        .tools-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+            gap: 1.5rem;
+            width: 100%;
+        }
+
+        .tool-card {
+            background: var(--surface);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--surface-border);
+            border-radius: 18px;
+            padding: 2rem;
+            text-decoration: none;
+            color: inherit;
+            display: flex;
+            flex-direction: column;
+            transition: transform 0.25s ease, border-color 0.25s ease, background 0.25s ease;
+            box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+        }
+
+        .tool-card:hover {
+            transform: translateY(-4px);
+            border-color: rgba(59, 130, 246, 0.45);
+            background: var(--surface-hover);
+        }
+
+        .tool-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            display: grid;
+            place-items: center;
+            font-size: 1.5rem;
+            margin-bottom: 1.25rem;
+            background: rgba(59, 130, 246, 0.14);
+            border: 1px solid rgba(59, 130, 246, 0.25);
+        }
+
+        .tool-icon.purple {
+            background: rgba(139, 92, 246, 0.14);
+            border-color: rgba(139, 92, 246, 0.25);
+        }
+
+        .tool-card h2 {
+            margin: 0 0 0.6rem;
+            font-size: 1.25rem;
+            letter-spacing: -0.01em;
+        }
+
+        .tool-card p {
+            margin: 0 0 1.5rem;
+            color: var(--text-muted);
+            font-size: 0.94rem;
+            line-height: 1.55;
+            flex: 1;
+        }
+
+        .tool-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            color: #60a5fa;
+            font-size: 0.92rem;
+            font-weight: 600;
+        }
+
+        .tool-card:hover .tool-link {
+            gap: 0.65rem;
+        }
+
+        footer {
+            text-align: center;
+            padding: 1.75rem 1rem;
+            color: #64748b;
+            font-size: 0.85rem;
+            border-top: 1px solid var(--surface-border);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- NAVBAR -->
+    <nav class="navbar">
+        <div class="nav-container">
+            <a href="/" class="brand">
+                <div class="brand-icon">⚡</div>
+                <span>Oodienn Tools</span>
+            </a>
+
+            <ul class="nav-links">
+                <li><a href="/" class="active">Beranda</a></li>
+                <li class="dropdown" id="toolsDropdown">
+                    <button type="button" class="dropdown-toggle" aria-expanded="false">
+                        Tools
+                        <svg class="dropdown-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="6 9 12 15 18 9"></polyline>
+                        </svg>
+                    </button>
+                    <div class="dropdown-menu">
+                        <a href="/convert">
+                            <span>📄</span>
+                            <span>Word to PDF</span>
+                        </a>
+                        <a href="/extract">
+                            <span>🎵</span>
+                            <span>Stem Extractor</span>
+                        </a>
+                    </div>
+                </li>
+            </ul>
+        </div>
+    </nav>
+
+    <!-- KONTEN UTAMA -->
+    <main>
+        <div class="hero-badge">Gratis &bull; Tanpa Iklan &bull; Langsung Pakai</div>
+        <h1 class="hero-title">Satu Tempat untuk Semua<br>Tools Harian Kamu</h1>
+        <p class="hero-subtitle">
+            Kumpulan web utility sederhana yang cepat, aman, dan dirancang supaya urusan dokumen sampai audio beres dalam beberapa klik.
+        </p>
+
+        <div class="tools-grid">
+            <a href="/convert" class="tool-card">
+                <div class="tool-icon">📄</div>
+                <h2>Word to PDF</h2>
+                <p>Konversi file <b>.docx</b> menjadi PDF dengan mempertahankan font, margin, tabel, dan tata letak asli langsung di browser.</p>
+                <span class="tool-link">Buka Tool &rarr;</span>
+            </a>
+
+            <a href="/extract" class="tool-card">
+                <div class="tool-icon purple">🎵</div>
+                <h2>Stem Extractor</h2>
+                <p>Pisahkan vokal, drum, bass, dan instrumen dari lagu atau link YouTube menggunakan AI Demucs dengan hasil file ZIP.</p>
+                <span class="tool-link">Buka Tool &rarr;</span>
+            </a>
+        </div>
+    </main>
+
+    <footer>
+        &copy; 2026 Oodienn Tools. Dibuat sederhana untuk mempermudah kerja harian.
+    </footer>
+
+    <script>
+        const toolsDropdown = document.getElementById("toolsDropdown");
+        const dropdownToggle = toolsDropdown.querySelector(".dropdown-toggle");
+
+        dropdownToggle.addEventListener("click", (e) => {
+            e.stopPropagation();
+            const isOpen = toolsDropdown.classList.toggle("open");
+            dropdownToggle.setAttribute("aria-expanded", isOpen);
+        });
+
+        document.addEventListener("click", () => {
+            toolsDropdown.classList.remove("open");
+            dropdownToggle.setAttribute("aria-expanded", "false");
+        });
+    </script>
+
+</body>
+</html>
