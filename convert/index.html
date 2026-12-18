@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Word to PDF Converter — oodienn Tools</title>
+    <title>Word to PDF Converter — oodienn tools</title>
     <!-- JSZip wajib untuk docx-preview -->
     <script src="https://unpkg.com/jszip@3.10.1/dist/jszip.min.js"></script>
     <script src="https://unpkg.com/docx-preview@0.3.3/dist/docx-preview.min.js"></script>
@@ -13,7 +13,6 @@
             --surface: rgba(30, 41, 59, 0.72);
             --surface-border: rgba(148, 163, 184, 0.16);
             --primary: #3b82f6;
-            --primary-hover: #2563eb;
             --accent: #8b5cf6;
             --text-main: #f8fafc;
             --text-muted: #94a3b8;
@@ -80,7 +79,7 @@
         .nav-links {
             display: flex;
             align-items: center;
-            gap: 1.5rem;
+            gap: 1.25rem;
             list-style: none;
             margin: 0;
             padding: 0;
@@ -106,7 +105,6 @@
             color: var(--text-main);
         }
 
-        /* Dropdown Menu */
         .dropdown {
             position: relative;
         }
@@ -115,7 +113,7 @@
             position: absolute;
             top: calc(100% + 10px);
             right: 0;
-            min-width: 210px;
+            min-width: 230px;
             background: #1e293b;
             border: 1px solid var(--surface-border);
             border-radius: 12px;
@@ -159,6 +157,36 @@
         .dropdown:hover .dropdown-arrow,
         .dropdown.open .dropdown-arrow {
             transform: rotate(180deg);
+        }
+
+        #navAuth {
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+        }
+
+        /* ================= OFFLINE STATE ================= */
+        .dropdown-menu a.disabled {
+            opacity: 0.45;
+            filter: grayscale(100%);
+            pointer-events: none;
+            cursor: not-allowed;
+            user-select: none;
+        }
+
+        .dropdown-menu a.disabled:hover {
+            background: none;
+        }
+
+        .offline-badge {
+            margin-left: auto;
+            font-size: 0.7rem;
+            font-weight: 600;
+            padding: 0.15rem 0.5rem;
+            border-radius: 999px;
+            background: rgba(148, 163, 184, 0.2);
+            color: #cbd5e1;
+            border: 1px solid rgba(148, 163, 184, 0.3);
         }
 
         /* ================= MAIN CONTENT ================= */
@@ -334,7 +362,7 @@
                 margin: 0 !important;
                 display: block !important;
             }
-            .navbar, .hero-badge, .hero-title, .hero-subtitle, .card {
+            .navbar, .hero-badge, .hero-title, .hero-subtitle, .card, #authModalOverlay {
                 display: none !important;
             }
             main {
@@ -379,7 +407,7 @@
             </a>
 
             <ul class="nav-links">
-                <li><a href="/" class="active">Word to PDF</a></li>
+                <li><a href="/">Beranda</a></li>
                 <li class="dropdown" id="toolsDropdown">
                     <button type="button" class="dropdown-toggle" aria-expanded="false">
                         Tools
@@ -388,12 +416,19 @@
                         </svg>
                     </button>
                     <div class="dropdown-menu">
-                        <a href="/extract">
+                        <a href="/convert">
+                            <span>📄</span>
+                            <span>Word to PDF</span>
+                        </a>
+                        <a class="disabled" aria-disabled="true">
                             <span>🎵</span>
                             <span>Stem Extractor</span>
+                            <span class="offline-badge">Offline</span>
                         </a>
                     </div>
                 </li>
+                <!-- Tombol Login / Sisa Token otomatis muncul di sini -->
+                <li id="navAuth"></li>
             </ul>
         </div>
     </nav>
@@ -522,6 +557,12 @@
         convertBtn.addEventListener("click", () => {
             window.print();
         });
+    </script>
+
+    <!-- Integrasi Popup Login & Token -->
+    <script type="module">
+        import { bindNavbarAuth } from "../auth.js";
+        bindNavbarAuth(document.getElementById("navAuth"));
     </script>
 
 </body>
