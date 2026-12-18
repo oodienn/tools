@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Word to PDF Converter</title>
+    <!-- Library pembaca DOCX & pembuat PDF (berjalan 100% di browser) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <style>
+        body {
+            font-family: system-ui, -apple-system, sans-serif;
+            background: #0f172a;
+            color: #f8fafc;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 1rem;
+        }
+        .card {
+            background: #1e293b;
+            padding: 2rem;
+            border-radius: 12px;
+            width: 100%;
+            max-width: 480px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.4);
+            text-align: center;
+        }
+        h1 { margin-top: 0; font-size: 1.5rem; }
+        p.subtitle { color: #94a3b8; font-size: 0.9rem; margin-bottom: 1.5rem; }
+        .drop-zone {
+            border: 2px dashed #475569;
+            border-radius: 10px;
+            padding: 2rem 1rem;
+            cursor: pointer;
+            transition: border-color 0.2s, background 0.2s;
+            background: #0f172a;
+        }
+        .drop-zone:hover, .drop-zone.dragover {
+            border-color: #3b82f6;
+            background: #172554;
+        }
+        input[type="file"] { display: none; }
+        #fileName {
+            margin-top: 0.8rem;
+            font-size: 0.9rem;
+            color: #38bdf8;
+            word-break: break-all;
+        }
+        button {
+            width: 100%;
+            padding: 0.85rem;
+            margin-top: 1.5rem;
+            border: none;
+            border-radius: 8px;
+            background: #3b82f6;
+            color: white;
+            font-weight: bold;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        button:hover { background: #2563eb; }
+        button:disabled { background: #475569; cursor: not-allowed; }
+        #status {
+            margin-top: 1rem;
+            font-size: 0.9rem;
+            color: #94a3b8;
+            min-height: 1.2rem;
+        }
+        /* Container tersembunyi untuk merender isi Word sebelum jadi PDF */
+        #previewWrapper {
+            position: fixed;
+            left: -9999px;
+            top: 0;
+            width: 794px; /* Lebar standar kertas A4 */
+            background: white;
+            color: black;
+            padding: 40px;
+            box-sizing: border-box;
+            text-align: left;
+            font-family: Arial, sans-serif;
+            line-height: 1.5;
+        }
+        #previewWrapper table {
+            border-collapse: collapse;
+            width: 100%;
+            margin: 12px 0;
+        }
+        #previewWrapper td, #previewWrapper th {
+            border: 1px solid #333;
+            padding: 6px 8px;
+        }
+        #previewWrapper img {
+            max-width: 100%;
+            height: auto;
+        }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <h1>📄 Word to PDF</h1>
+    <p class="subtitle">Konversi file .docx ke .pdf langsung di browser (100% privat & gratis).</p>
+
+    <div class="drop-zone" id="dropZone">
+        <div>Klik untuk pilih file <b>.docx</b><br>atau tarik file ke sini</div>
+        <input type="file" id="fileInput" accept=".docx">
+        <div id="fileName"></div>
+    </div>
+
+    <button id="convertBtn" disabled>Konversi ke PDF</button>
+    <div id="status"></div>
+</div>
+
+<!-- Tempat sementara untuk merender konten dokumen -->
+<div id="previewWrapper"></div>
+
+<script>
+    const dropZone = document.getElementById("dropZone");
+    const fileInput = document.getElementById("fileInput");
+    const fileNameDisplay = document.getElementById("fileName");
+    const convertBtn = document.getElementById("convertBtn");
+    const statusText = document.getElementById("status");
+    const previewWrapper = document.getElementById("previewWrapper");
+
+    let selectedFile = null;
+
+    // Klik area drop zone membuka file picker
+    dropZone.addEventListener("click", () => fileInput.click());
+
+    // Drag & Drop support
+    dropZone.addEventListener("dragover", (e) => {
+        e.preventDefault();
+        dropZone.classList.add("dragover");
+    });
+    dropZone.addEventListener("dragleave", () => dropZone.classList.remove("dragover"));
+    dropZone.addEventListener("drop", (e) => {
+        e.preventDefault();
+        dropZone.classList.remove("dragover");
+        if (e.dataTransfer.files.length) handleFile(e.dataTransfer.files[0]);
+    });
+
+    fileInput.addEventListener("change", () => {
+        if (fileInput.files.length) handleFile(fileInput.files[0]);
+    });
+
+    function handleFile(file) {
+        if (!file.name.toLowerCase().endsWith(".docx")) {
+            statusText.textContent = "Harap pilih file berformat .docx!";
+            convertBtn.disabled = true;
+            return;
+        }
+        selectedFile = file;
+        fileNameDisplay.textContent = `File terpilih: ${file.name}`;
+        statusText.textContent = "";
+        convertBtn.disabled = false;
+    }
+
+    convertBtn.addEventListener("click", async () => {
+        if (!selectedFile) return;
+
+        convertBtn.disabled = true;
+        statusText.textContent = "Membaca dokumen Word...";
+
+        try {
+            const arrayBuffer = await selectedFile.arrayBuffer();
+
+            // 1. Ubah .docx menjadi HTML pakai Mammoth.js
+            const result = await mammoth.convertToHtml({ arrayBuffer: arrayBuffer });
+            previewWrapper.innerHTML = result.value;
+
+            statusText.textContent = "Membuat file PDF...";
+
+            const outputFileName = selectedFile.name.replace(/\.docx$/i, ".pdf");
+
+            // 2. Render HTML menjadi PDF pakai html2pdf.js
+            const opt = {
+                margin:       10,
+                filename:     outputFileName,
+                image:        { type: 'jpeg', quality: 0.98 },
+                html2canvas:  { scale: 2, useCORS: true },
+                jsPDF:        { unit: 'mm', format: 'a4', orientation: 'portrait' }
+            };
+
+            await html2pdf().set(opt).from(previewWrapper).save();
+
+            statusText.textContent = `Selesai! ${outputFileName} telah diunduh.`;
+        } catch (err) {
+            statusText.textContent = "Gagal mengonversi: " + err.message;
+        } finally {
+            convertBtn.disabled = false;
+            previewWrapper.innerHTML = "";
+        }
+    });
+</script>
+
+</body>
+</html>
