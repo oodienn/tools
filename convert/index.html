@@ -435,7 +435,7 @@
 
     <!-- KONTEN UTAMA -->
     <main>
-        <div class="hero-badge">100% Client-Side &bull; Aman &amp; Gratis</div>
+        <div class="hero-badge">100% Client-Side &bull; Wajib Login</div>
         <h1 class="hero-title">Word to PDF Converter</h1>
         <p class="hero-subtitle">
             Ubah dokumen <b>.docx</b> menjadi PDF dengan mempertahankan font, margin, tabel, dan tata letak asli langsung di browser kamu.
@@ -456,7 +456,7 @@
                 <div id="fileName"></div>
             </div>
 
-            <button class="btn-primary" id="convertBtn" disabled>Simpan sebagai PDF</button>
+            <button class="btn-primary" id="convertBtn" disabled>Simpan sebagai PDF (1 Token)</button>
             <div id="status"></div>
 
             <div class="hint">
@@ -470,8 +470,19 @@
         </div>
     </main>
 
-    <script>
-        // Toggle dropdown untuk perangkat layar sentuh / klik
+    <script type="module">
+        import {
+            auth,
+            bindNavbarAuth,
+            openAuthModal,
+            getOrCreateUserTokens,
+            useToken
+        } from "../auth.js";
+
+        // 1. Jalankan Navbar Auth & Popup Modal
+        bindNavbarAuth(document.getElementById("navAuth"));
+
+        // 2. Toggle Dropdown Navbar
         const toolsDropdown = document.getElementById("toolsDropdown");
         const dropdownToggle = toolsDropdown.querySelector(".dropdown-toggle");
 
@@ -486,7 +497,7 @@
             dropdownToggle.setAttribute("aria-expanded", "false");
         });
 
-        // Logika Word to PDF (docx-preview)
+        // 3. Logika Word to PDF + Wajib Login & Cek Token
         const dropZone = document.getElementById("dropZone");
         const fileInput = document.getElementById("fileInput");
         const fileNameDisplay = document.getElementById("fileName");
@@ -497,7 +508,15 @@
 
         const originalTitle = document.title;
 
-        dropZone.addEventListener("click", () => fileInput.click());
+        // Cegah buka file picker jika belum login
+        dropZone.addEventListener("click", () => {
+            if (!auth.currentUser) {
+                statusText.textContent = "Silakan login atau daftar dulu untuk menggunakan converter.";
+                openAuthModal();
+                return;
+            }
+            fileInput.click();
+        });
 
         dropZone.addEventListener("dragover", (e) => {
             e.preventDefault();
@@ -507,6 +526,11 @@
         dropZone.addEventListener("drop", (e) => {
             e.preventDefault();
             dropZone.classList.remove("dragover");
+            if (!auth.currentUser) {
+                statusText.textContent = "Silakan login atau daftar dulu untuk menggunakan converter.";
+                openAuthModal();
+                return;
+            }
             if (e.dataTransfer.files.length) handleFile(e.dataTransfer.files[0]);
         });
 
@@ -554,15 +578,36 @@
             }
         }
 
-        convertBtn.addEventListener("click", () => {
-            window.print();
-        });
-    </script>
+        // Cek login & potong 1 token saat klik "Simpan sebagai PDF"
+        convertBtn.addEventListener("click", async () => {
+            const user = auth.currentUser;
+            if (!user) {
+                statusText.textContent = "Silakan login dulu untuk menyimpan PDF.";
+                openAuthModal();
+                return;
+            }
 
-    <!-- Integrasi Popup Login & Token -->
-    <script type="module">
-        import { bindNavbarAuth } from "../auth.js";
-        bindNavbarAuth(document.getElementById("navAuth"));
+            convertBtn.disabled = true;
+            statusText.textContent = "Memeriksa sisa token...";
+
+            try {
+                const currentTokens = await getOrCreateUserTokens(user);
+                if (currentTokens <= 0) {
+                    statusText.textContent = "Token kamu habis! Tidak dapat mengonversi dokumen.";
+                    return;
+                }
+
+                // Potong 1 token & update angka di navbar
+                const sisa = await useToken(user, 1);
+                statusText.textContent = `Berhasil! 1 token digunakan (sisa ${sisa} token).`;
+
+                window.print();
+            } catch (err) {
+                statusText.textContent = "Gagal memproses token: " + err.message;
+            } finally {
+                convertBtn.disabled = false;
+            }
+        });
     </script>
 
 </body>
